@@ -1,0 +1,126 @@
+Що відбувається з кількістю рядків при заміні INNER на LEFT JOIN? Чому?
+
+Відповідь:
+
+INNER JOIN повертає тільки ті рядки, для яких існує збіг в обох таблицях. Це як перетин двох множин. Якщо в одній таблиці є запис, для якого немає відповідника в іншій, цей запис ігнорується.
+
+LEFT JOIN повертає всі рядки з лівої таблиці, незалежно від того, чи є для них збіг у правій. Якщо збіг є, дані з правої таблиці під'єднуються. Якщо збігу немає, стовпчики з правої таблиці заповнюються значеннями NULL.
+
+У нашому датасеті дані є повними та узгодженими. Через це для кожного запису в лівій таблиці завжди знаходиться відповідник у правій. Тому при заміні INNER JOIN на LEFT JOIN кількість рядків не зміниться і залишиться 518. Якби дані були неповними, LEFT JOIN повернув би більше рядків, ніж INNER JOIN.
+
+ЗАВДАННЯ 1
+
+CREATE SCHEMA IF NOT EXISTS LibraryManagement;
+USE LibraryManagement;
+
+-- 1b
+CREATE TABLE authors (
+    author_id INT AUTO_INCREMENT PRIMARY KEY,
+    author_name VARCHAR(255) NOT NULL
+);
+
+-- 1c
+CREATE TABLE genres (
+    genre_id INT AUTO_INCREMENT PRIMARY KEY,
+    genre_name VARCHAR(255) NOT NULL
+);
+
+-- 1d
+CREATE TABLE books (
+    book_id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    publication_year YEAR,
+    author_id INT,
+    genre_id INT,
+    FOREIGN KEY (author_id) REFERENCES authors(author_id),
+    FOREIGN KEY (genre_id) REFERENCES genres(genre_id)
+);
+
+-- 1e
+CREATE TABLE users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(255) NOT NULL,
+    email VARCHAR(255) UNIQUE
+);
+
+-- 1f
+CREATE TABLE borrowed_books (
+    borrow_id INT AUTO_INCREMENT PRIMARY KEY,
+    book_id INT,
+    user_id INT,
+    borrow_date DATE,
+    return_date DATE,
+    FOREIGN KEY (book_id) REFERENCES books(book_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+-- Завдання 2: Заповнення таблиць тестовими даними
+
+USE LibraryManagement;
+
+INSERT INTO authors (author_name) VALUES
+('Френк Герберт'),
+('Джоан Роулінг');
+
+INSERT INTO genres (genre_name) VALUES
+('Наукова фантастика'),
+('Фентезі');
+
+INSERT INTO books (title, publication_year, author_id, genre_id) VALUES
+('Дюна', 1965, 1, 1),
+('Гаррі Поттер і філософський камінь', 1997, 2, 2);
+
+INSERT INTO users (username, email) VALUES
+('Максим Ворон', 'max@example.com'),
+('Анна Сокіл', 'anna@example.com');
+
+INSERT INTO borrowed_books (book_id, user_id, borrow_date, return_date) VALUES
+(1, 1, '2025-09-01', '2025-09-30'),
+(2, 2, '2025-10-10', NULL);
+
+
+-- Завдання 3: Об'єднання всіх таблиць
+
+SELECT *
+FROM order_details AS od
+INNER JOIN orders AS o ON od.order_id = o.order_id
+INNER JOIN customers AS c ON o.customer_id = c.customer_id
+INNER JOIN employees AS e ON o.employee_id = e.employee_id
+INNER JOIN shippers AS sh ON o.shipper_id = sh.shipper_id
+INNER JOIN products AS p ON od.product_id = p.product_id
+INNER JOIN categories AS cat ON p.category_id = cat.category_id
+INNER JOIN suppliers AS sup ON p.supplier_id = sup.supplier_id;
+
+-- Завдання 4.1: Підрахунок рядків
+
+SELECT COUNT(*) AS total_rows
+FROM order_details AS od
+INNER JOIN orders AS o ON od.order_id = o.order_id
+INNER JOIN customers AS c ON o.customer_id = c.customer_id
+INNER JOIN employees AS e ON o.employee_id = e.employee_id
+INNER JOIN shippers AS sh ON o.shipper_id = sh.shipper_id
+INNER JOIN products AS p ON od.product_id = p.product_id
+INNER JOIN categories AS cat ON p.category_id = cat.category_id
+INNER JOIN suppliers AS sup ON p.supplier_id = sup.supplier_id;
+
+-- Завдання 4 пункти 3-7
+
+SELECT
+    cat.name AS category_name,
+    COUNT(*) AS row_count,
+    AVG(od.quantity) AS avg_quantity
+FROM
+    order_details AS od
+    INNER JOIN orders AS o ON od.order_id = o.order_id
+    INNER JOIN products AS p ON od.product_id = p.product_id
+    INNER JOIN categories AS cat ON p.category_id = cat.category_id
+    INNER JOIN employees AS e ON o.employee_id = e.employee_id
+WHERE
+    e.employee_id > 3 AND e.employee_id <= 10 -- Пункт 4.4: фільтрація
+GROUP BY
+    cat.name -- Пункт 4.5: групування
+HAVING
+    avg_quantity > 21 -- Пункт 4.6: фільтрація груп
+ORDER BY
+    row_count DESC -- Пункт 4.7: сортування
+LIMIT 4 OFFSET 1; -- Пункт 4.8: вивід 4 рядків з пропуском першого
